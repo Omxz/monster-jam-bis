@@ -76,7 +76,7 @@ func luaQuote(s string) string {
 
 func InboxLua(entries []InboxEntry) string {
 	var b strings.Builder
-	b.WriteString("-- Written by the Monster Jam BiS companion app. Leave it in place; the app rewrites it.\n")
+	b.WriteString("-- Written by the Monster Jam app. Leave it in place; the app rewrites it.\n")
 	b.WriteString("MonsterJamBiS_Inbox = { entries = {\n")
 	for _, e := range entries {
 		fmt.Fprintf(&b, "\t{ id = %s, char = %s, label = %s, bis = %s },\n",

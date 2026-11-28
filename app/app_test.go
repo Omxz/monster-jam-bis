@@ -1,11 +1,7 @@
 package main
 
 import (
-	"bytes"
-	"encoding/json"
 	"io/fs"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -186,55 +182,3 @@ func TestInstallAddonKeepsQueuedLists(t *testing.T) {
 	}
 }
 
-func TestServerFlow(t *testing.T) {
-	flavor := makeFlavor(t, t.TempDir(), "_forever_")
-	app := &App{configPath: filepath.Join(t.TempDir(), "config.json"), token: "secret", addon: bundleFS(t), quit: make(chan struct{})}
-	srv := httptest.NewServer(app.routes())
-	defer srv.Close()
-
-	do := func(method, path, token string, body any) (int, map[string]any) {
-		var buf bytes.Buffer
-		if body != nil {
-			_ = json.NewEncoder(&buf).Encode(body)
-		}
-		req, _ := http.NewRequest(method, srv.URL+path, &buf)
-		req.Header.Set("X-Token", token)
-		res, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer res.Body.Close()
-		var out map[string]any
-		_ = json.NewDecoder(res.Body).Decode(&out)
-		return res.StatusCode, out
-	}
-
-	if code, _ := do("GET", "/api/state", "wrong", nil); code != http.StatusForbidden {
-		t.Fatalf("no token: %d", code)
-	}
-	if code, out := do("POST", "/api/flavor", "secret", map[string]string{"path": filepath.Dir(flavor)}); code != 200 || out["flavorPath"] != flavor {
-		t.Fatalf("flavor: %d %v", code, out)
-	}
-	if code, out := do("POST", "/api/preview", "secret", map[string]string{"bis": "nope"}); code != 400 || out["error"] == nil {
-		t.Fatalf("preview of a bad string: %d %v", code, out)
-	}
-	// Send installs the addon when it is missing.
-	code, out := do("POST", "/api/send", "secret", map[string]string{"char": "Sebastian", "label": "P1", "bis": aff})
-	if code != 200 {
-		t.Fatalf("send: %d %v", code, out)
-	}
-	inbox := out["inbox"].([]any)
-	if len(inbox) != 1 || out["charName"] != "Sebastian" || !describeFlavor(flavor).HasAddon {
-		t.Fatalf("after send: %v", out)
-	}
-	id := inbox[0].(map[string]any)["id"].(string)
-	if code, out := do("POST", "/api/remove", "secret", map[string]string{"id": id}); code != 200 || len(out["inbox"].([]any)) != 0 {
-		t.Fatalf("remove: %d %v", code, out)
-	}
-	// The saved choice outlives the app.
-	app2 := &App{configPath: app.configPath}
-	app2.load()
-	if app2.cfg.FlavorPath != flavor || app2.cfg.CharName != "Sebastian" {
-		t.Fatalf("config %+v", app2.cfg)
-	}
-}

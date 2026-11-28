@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monster Jam</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+	<aside class="side">
+		<div class="brand">
+			<img src="icon.svg" alt="" class="logo">
+			<div>
+				<div class="brand-name">Monster Jam</div>
+				<div class="brand-sub">guild gear planner</div>
+			</div>
+		</div>
+		<nav id="nav">
+			<button data-view="home" class="active"><span class="dot" style="--c: var(--tangerine)"></span>Home</button>
+			<button data-view="sim"><span class="dot" style="--c: var(--rose)"></span>Sim</button>
+			<button data-view="guild"><span class="dot" style="--c: var(--teal)"></span>Guild</button>
+			<button data-view="settings"><span class="dot" style="--c: var(--violet)"></span>Settings</button>
+		</nav>
+		<div class="side-foot">
+			<div id="engineChip" class="chip"></div>
+			<div class="ver" id="ver"></div>
+		</div>
+	</aside>
+
+	<main>
+		<div id="banner" class="banner" hidden></div>
+
+		<section id="view-home" class="view active">
+			<header class="hero">
+				<div>
+					<h1 id="greeting">Welcome back</h1>
+					<p class="lead">Sim your characters, settle on your best gear and share it with the guild.</p>
+				</div>
+				<div class="checks" id="checks"></div>
+			</header>
+			<h2>Your characters</h2>
+			<div id="chars" class="grid chars"></div>
+			<h2>Your BiS lists</h2>
+			<div id="mine" class="grid lists"></div>
+		</section>
+
+		<section id="view-sim" class="view sim-view">
+			<div class="sim-bar">
+				<select id="simChar" aria-label="Character"></select>
+				<span id="simStatus" class="sim-status"></span>
+				<input id="simLabel" placeholder="Label, e.g. Phase 1 raid" maxlength="40" aria-label="Label">
+				<button id="simReload" class="ghost" title="Load the character from the game again">Reload gear</button>
+				<button id="simSave" class="primary">Save as my BiS</button>
+			</div>
+			<div class="sim-help" id="simHelp">Swap gear on the Gear tab or let the <b>Batch</b> tab find your best set and press <b>Equip</b>. Sim as often as you like, then <b>Save as my BiS</b>.</div>
+			<div class="sim-frame-wrap">
+				<iframe id="simFrame" title="WoWSims"></iframe>
+				<div id="simCover" class="sim-cover"></div>
+			</div>
+		</section>
+
+		<section id="view-guild" class="view">
+			<header class="row">
+				<div>
+					<h1>Guild BiS</h1>
+					<p class="lead">Everyone's wanted gear, as the addon has collected it. Hover an item for where it drops.</p>
+				</div>
+				<input id="guildSearch" class="search" placeholder="Who wants... (item or name)" aria-label="Search">
+			</header>
+			<div id="classFilter" class="pills"></div>
+			<div id="guild" class="grid lists"></div>
+		</section>
+
+		<section id="view-settings" class="view">
+			<h1>Settings</h1>
+			<div class="card settings">
+				<h3>WoW Forever folder</h3>
+				<select id="flavor" aria-label="Game folder"></select>
+				<div class="row tight">
+					<input id="customFlavor" placeholder="Or paste a folder, e.g. C:\Program Files (x86)\World of Warcraft">
+					<button id="useFlavor" class="ghost">Use this folder</button>
+				</div>
+			</div>
+			<div class="card settings">
+				<h3>Addons</h3>
+				<div id="addons"></div>
+				<button id="installAddons" class="ghost">Reinstall / update addons</button>
+			</div>
+			<div class="card settings">
+				<h3>App</h3>
+				<label class="toggle"><input type="checkbox" id="autostart"> <span>Keep addons and the sim up to date when Windows starts</span></label>
+				<div id="appInfo" class="muted"></div>
+				<div id="notes" class="notes"></div>
+				<button id="quit" class="ghost">Quit Monster Jam</button>
+			</div>
+		</section>
+	</main>
+</div>
+<div id="tip" class="tip" hidden></div>
+<div id="toasts" class="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>

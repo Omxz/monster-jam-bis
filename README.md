@@ -1,93 +1,77 @@
-# Monster Jam BiS
+# Monster Jam
 
-Sim-based best-in-slot lists for the Monster Jam guild in World of Warcraft: Forever.
+The Monster Jam guild's gear planner for World of Warcraft: Forever.
 
-Everyone sims their own character in WoWSims, picks their BiS from the results, and shares it with the
-guild. In game, every item tooltip shows who in the guild has that item as BiS, and `/mjbis` shows
-everyone's full lists.
+Sim your characters, settle on your best gear, and share it with the guild. In game, every item tooltip
+shows who in the guild wants that item, and `/mjbis` shows everyone's lists.
 
-There are three parts:
+## Getting started
 
-| Part | What it does |
-| --- | --- |
-| **WoWSims, Monster Jam build** (`monster-jam-bis` branch of our fork of [wowsims/forever](https://github.com/wowsims/forever)) | The normal sim plus an **Export > Monster Jam BiS** button that turns the gear you have equipped in the sim into a BiS string. |
-| **Companion app** (`MonsterJamBiS-Companion.exe`) | Installs and updates the addon, and drops your BiS string into the addon so you don't have to paste it in game. |
-| **MonsterJamBiS addon** | Stores the lists, syncs them with guildmates over the guild addon channel, adds tooltip lines and the `/mjbis` window. |
+1. Download **MonsterJam.exe** from the [latest release](../../releases/latest) and run it. Windows may warn
+   about an unsigned app the first time: *More info > Run anyway*.
+2. That's it for setup. The app finds your WoW Forever folder, installs the two addons it needs
+   (Monster Jam BiS and WoWSims Exporter) and downloads the sim engine.
+3. Log in to WoW on each character once, then log out or type `/reload`. Your characters appear in the app.
 
-## For guild members
+## Using it
 
-1. Download `MonsterJamBiS-Companion.exe` from the [latest release](../../releases/latest) and run it. A page
-   opens in your browser. Windows may warn about an unsigned app the first time: *More info > Run anyway*.
-2. Pick your WoW Forever folder (it finds the usual places) and press **Install / update addon**.
-3. Open WoWSims, import your character with the WoWSims exporter addon, and use the **Batch** tab to
-   find your best gear. Press **Equip** on the winning row.
-4. **Export > Monster Jam BiS**, copy the string, paste it into the companion with your character's name,
-   and press **Send to addon**.
-5. Log in on that character (or `/reload`). The addon imports the list and shares it with the guild.
+- **Home**: your characters with their current gear, and your BiS lists.
+- **Sim**: pick a character and the full WoWSims Forever sim opens with that character's gear and talents
+  loaded. Swap gear on the Gear tab, or let the **Batch** tab find your best set and press **Equip**. Sim as
+  often as you like. When you're happy, press **Save as my BiS**.
+- Your list reaches the guild the next time that character logs in, or right away after `/reload`.
+- **Guild**: everyone's wanted gear, with where each item drops. Search "who wants ..." by item or name.
+- **Settings**: game folder, addon status, and starting with Windows to keep everything up to date.
 
-No companion? Install the addon from `MonsterJamBiS-addon.zip` (unzip into
-`World of Warcraft\_forever_\Interface\AddOns`) and paste the string in game: `/mjbis` > **Import my BiS**.
-
-Until the Monster Jam sim build is deployed, any WoWSims gear set can be turned into a string by hand:
-see [docs/FORMAT.md](docs/FORMAT.md).
+The app updates itself, the addons and the sim engine.
 
 ### In game
 
-- Item tooltips: **Monster Jam BiS:** with your own lists first ("Your BiS - Affliction (Main Hand)"),
-  then guildmates in class colors.
-- `/mjbis` opens the window: everyone's lists on the left, the picked list on the right. Shift-click an
-  item to link it in chat.
-- `/mjbis import <string> [label]`, `/mjbis delete <spec>`, `/mjbis sync`, `/mjbis tooltip` (on/off),
-  `/mjbis status`.
+- Item tooltips: **Monster Jam BiS:** with your own lists first, then guildmates in class colors.
+- `/mjbis` opens the guild window. `/mjbis import <string>`, `/mjbis delete <spec>`, `/mjbis sync`,
+  `/mjbis tooltip`, `/mjbis status`.
 
-## How sync works
+## How it fits together
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| **Monster Jam app** | `app/` (Go, standard library only) | The window, game data, sim engine, addon installs, updates. |
+| **MonsterJamBiS addon** | `addon/MonsterJamBiS` | Stores lists, syncs them over the guild addon channel, tooltips, `/mjbis`. |
+| **Sim engine** | [Omxz/forever](https://github.com/Omxz/forever/tree/monster-jam-bis), branch `monster-jam-bis` | WoWSims Forever plus a small bridge that lets the app load a character and read back the gear. |
+| **WoWSims Exporter** | [wowsims/exporter](https://github.com/wowsims/exporter) | Saves each character's gear, talents and spec when they change; the app reads that. |
+
+The app reads the game's SavedVariables files, which WoW writes when a character logs out or reloads. It
+hands a saved list to the addon by rewriting `Interface\AddOns\MonsterJamBiS\Inbox.lua`, which the addon reads
+at login. The window is Microsoft Edge in app mode, showing the app's own page; the sim runs inside it in a
+frame, served by the engine on `127.0.0.1:47124`. The app itself listens on `127.0.0.1:47123`, and only the
+page it opened (which carries a per-run token) can use it.
+
+### Sync between guildmates
 
 Addons can't reach the internet, but they can message each other on the guild addon channel. Each client
-keeps every list it has seen (saved per account), so lists reach members who were offline when they were
-posted:
+keeps every list it has seen, so lists reach members who were offline when they were posted:
 
 - At login the addon sends a short manifest (which lists it has, and how new each is).
-- Members who hold newer lists send them. The owner sends their own at once; for someone else's list,
-  one online member relays it after a short random wait, and the rest stay quiet when they see it.
-- Members who are missing lists the newcomer has ask for them.
-- Newest timestamp wins. Deleting a list sends a "deleted" marker that spreads the same way.
+- Members who hold newer lists send them. For someone else's list, one online member relays it after a short
+  random wait, and the rest stay quiet when they see it.
+- Newest timestamp wins. Deleting a list spreads the same way.
 
-Messages are split into 230-byte chunks and sent through a rate-limited queue, so a big guild doesn't
-trip the game's addon-message throttle. A list is about 300 bytes, so a full sync is light.
-
-The sync trusts the guild: a guildmate with a modified addon could overwrite someone's list. The owner
-fixes it by importing again.
+The sync trusts the guild: a guildmate with a modified addon could overwrite someone's list. The owner fixes
+it by saving again.
 
 ## Development
 
 ```
-make test          # Lua 5.1 tests for the addon, Go tests for the companion
-make companion     # dist/MonsterJamBiS-Companion.exe (Windows, amd64)
+make test          # Lua 5.1 tests for the addon, Go tests for the app
+make app           # dist/MonsterJam.exe (Windows, amd64)
 make addon-zip     # dist/MonsterJamBiS-addon.zip
 ```
 
-The addon tests (`tests/run.lua`) load the real addon files with a fake game API and a fake guild channel,
-and simulate members logging in and out. The companion tests include one that writes `Inbox.lua` and
-loads it with the addon's own parser.
+Pushing a tag like `v1.2.0` builds both and publishes a release, which the app picks up as an update.
 
-Pushing a tag like `v1.0.0` builds both and publishes a GitHub release.
+The sim engine builds in the fork: every push to its `monster-jam-bis` branch runs the
+*Monster Jam sim engine* workflow, which publishes `wowsimforever_windows_amd64.zip` as a release the app
+downloads. To bring in upstream WoWSims changes, merge `wowsims/forever` master into that branch.
 
-The `## Interface:` number in the TOC is `16001` (game version 1.60.1). If the addon shows as out of date
-after a patch, bump it.
-
-### Layout
-
-```
-addon/MonsterJamBiS/   the addon
-  Codec.lua            string formats (no game API)
-  Store.lua            the lists and the item index (no game API)
-  Comm.lua             chunking, the send queue and the sync protocol
-  Core.lua             start-up, saved data, import, slash commands
-  Tooltip.lua, UI.lua  tooltip lines and the window
-  Inbox.lua            written by the companion app
-companion/             the Windows app (Go, standard library only)
-tests/run.lua          addon tests
-docs/FORMAT.md         the BiS string and the wire format
-```
-
-WoWSims is MIT-licensed; this project links back to it as the WoWSims authors ask.
+String formats are in [docs/FORMAT.md](docs/FORMAT.md). WoWSims and WoWSims Exporter are MIT-licensed; this
+project links back to them as their authors ask.
