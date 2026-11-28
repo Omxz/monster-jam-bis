@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - name: Install Lua 5.1
+        run: sudo apt-get update && sudo apt-get install -y lua5.1 zip
+      - name: Test
+        run: make test
+      - name: Build
+        run: make companion addon-zip VERSION=${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monster-jam-bis
+          path: dist/*
+      - name: Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

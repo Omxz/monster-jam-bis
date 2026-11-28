@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monster Jam BiS</title>
+<style>
+	:root {
+		--bg: #15120f; --panel: #201b16; --line: #3a3128; --text: #ece4da; --muted: #a8998a;
+		--accent: #ff7f00; --ok: #5fd068; --bad: #ff6b5b;
+	}
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+	main { max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
+	header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 22px; }
+	h1 { margin: 0; font-size: 26px; letter-spacing: .5px; }
+	h1 span { color: var(--accent); }
+	.ver { color: var(--muted); font-size: 13px; }
+	header button { margin-left: auto; }
+	section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+	h2 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+	h2 .n { background: var(--accent); color: #1a1006; border-radius: 50%; width: 22px; height: 22px; display: inline-grid; place-items: center; font-size: 13px; }
+	p { margin: 6px 0; color: var(--muted); }
+	a { color: var(--accent); }
+	label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+	input, select, textarea { width: 100%; background: #110e0b; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: inherit; }
+	textarea { min-height: 90px; font-family: Consolas, monospace; font-size: 13px; resize: vertical; }
+	.row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+	.row > * { flex: 1; min-width: 180px; }
+	.row > button { flex: 0 0 auto; min-width: 0; }
+	button { background: var(--accent); color: #1a1006; border: 0; border-radius: 6px; padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+	button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 400; }
+	button:disabled { opacity: .5; cursor: default; }
+	.status { font-size: 14px; margin-top: 8px; }
+	.ok { color: var(--ok); } .bad { color: var(--bad); }
+	.preview { margin-top: 10px; font-size: 13px; color: var(--muted); }
+	.preview b { color: var(--text); }
+	table { width: 100%; border-collapse: collapse; font-size: 14px; }
+	td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+	th { color: var(--muted); font-weight: 400; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+	td button { padding: 3px 10px; font-size: 13px; }
+	code { background: #110e0b; padding: 1px 5px; border-radius: 4px; }
+	.empty { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<main>
+	<header>
+		<h1><span>Monster Jam</span> BiS</h1>
+		<span class="ver" id="ver"></span>
+		<button class="ghost" id="quit">Quit</button>
+	</header>
+
+	<section>
+		<h2><span class="n">1</span> Your WoW Forever folder</h2>
+		<div class="row">
+			<div>
+				<label for="flavor">Game folder</label>
+				<select id="flavor"></select>
+			</div>
+			<button class="ghost" id="install">Install / update addon</button>
+		</div>
+		<label for="custom">Not listed? Paste the folder path (e.g. <code>C:\Program Files (x86)\World of Warcraft\_forever_</code>)</label>
+		<div class="row">
+			<input id="custom" placeholder="Folder path">
+			<button class="ghost" id="useCustom">Use this folder</button>
+		</div>
+		<div class="status" id="folderStatus"></div>
+	</section>
+
+	<section>
+		<h2><span class="n">2</span> Find your BiS in WoWSims</h2>
+		<p>Open the sim (<a href="https://wowsims.com/forever" target="_blank" rel="noopener">wowsims.com/forever</a>, or the Monster Jam build), import your character with the WoWSims addon,
+			then use the <b>Batch</b> tab to find the best gear. Press <b>Equip</b> on the winning row, then <b>Export &gt; Monster Jam BiS</b> and copy the string.</p>
+	</section>
+
+	<section>
+		<h2><span class="n">3</span> Send it to the addon</h2>
+		<div class="row">
+			<div>
+				<label for="char">Character name</label>
+				<input id="char" placeholder="e.g. Sebastian" autocomplete="off">
+			</div>
+			<div>
+				<label for="label">Label (optional)</label>
+				<input id="label" placeholder="e.g. Phase 1 raid" maxlength="40" autocomplete="off">
+			</div>
+		</div>
+		<label for="bis">Monster Jam BiS string</label>
+		<textarea id="bis" placeholder="MJBIS1;Warlock;Affliction;1:16929:2588:0;..."></textarea>
+		<div class="preview" id="preview"></div>
+		<div class="row" style="margin-top:10px">
+			<div class="status" id="sendStatus"></div>
+			<button id="send">Send to addon</button>
+		</div>
+		<p>The addon picks it up the next time that character logs in, or right away after <code>/reload</code>, and shares it with the guild.</p>
+	</section>
+
+	<section>
+		<h2>Waiting in the addon's inbox</h2>
+		<p>Lists stay here after import; the addon remembers which it already took, so leaving them is harmless.</p>
+		<div id="inbox"></div>
+	</section>
+</main>
+
+<script>
+const token = new URLSearchParams(location.search).get('t') || '';
+const $ = id => document.getElementById(id);
+let state = null;
+
+async function call(method, path, body) {
+	const res = await fetch(path, {
+		method,
+		headers: { 'Content-Type': 'application/json', 'X-Token': token },
+		body: body ? JSON.stringify(body) : undefined,
+	});
+	const data = await res.json().catch(() => ({ error: 'no answer from the app' }));
+	if (!res.ok) throw new Error(data.error || res.statusText);
+	return data;
+}
+
+function setStatus(el, text, ok) {
+	el.textContent = text;
+	el.className = 'status ' + (ok ? 'ok' : 'bad');
+}
+
+function text(tag, value, cls) {
+	const el = document.createElement(tag);
+	el.textContent = value;
+	if (cls) el.className = cls;
+	return el;
+}
+
+function render(s) {
+	state = s;
+	$('ver').textContent = 'v' + s.version;
+	const sel = $('flavor');
+	sel.replaceChildren();
+	if (!s.flavors.length) {
+		const o = text('option', 'No WoW install found - paste the folder below');
+		o.value = '';
+		sel.append(o);
+	}
+	for (const f of s.flavors) {
+		const o = text('option', `${f.name}  -  ${f.path}${f.hasAddon ? '  (addon installed)' : ''}`);
+		o.value = f.path;
+		if (s.selected && f.path === s.selected.path) o.selected = true;
+		sel.append(o);
+	}
+	const fs = $('folderStatus');
+	if (!s.selected) setStatus(fs, 'Pick or paste your game folder.', false);
+	else if (s.selected.hasAddon) setStatus(fs, 'Addon installed in ' + s.selected.addonPath, true);
+	else setStatus(fs, 'The addon is not installed in this folder yet. Press "Install / update addon" (Send does it too).', false);
+	if (s.error) setStatus(fs, s.error, false);
+	if (!$('char').value && s.charName) $('char').value = s.charName;
+
+	const box = $('inbox');
+	box.replaceChildren();
+	if (!s.inbox.length) {
+		box.append(text('p', 'Nothing queued.', 'empty'));
+		return;
+	}
+	const table = document.createElement('table');
+	const head = document.createElement('tr');
+	for (const h of ['Character', 'Spec', 'Label', 'Items', 'Added', '']) head.append(text('th', h));
+	table.append(head);
+	for (const e of [...s.inbox].reverse()) {
+		const tr = document.createElement('tr');
+		tr.append(text('td', e.char), text('td', `${e.spec} ${e.class}`), text('td', e.label || '-'), text('td', e.items), text('td', e.created));
+		const td = document.createElement('td');
+		const b = text('button', 'Remove');
+		b.className = 'ghost';
+		b.onclick = async () => render(await call('POST', '/api/remove', { id: e.id }));
+		td.append(b);
+		tr.append(td);
+		table.append(tr);
+	}
+	box.append(table);
+}
+
+async function refresh() {
+	try { render(await call('GET', '/api/state')); }
+	catch (e) { setStatus($('folderStatus'), e.message, false); }
+}
+
+$('flavor').onchange = async e => {
+	if (!e.target.value) return;
+	try { render(await call('POST', '/api/flavor', { path: e.target.value })); }
+	catch (err) { setStatus($('folderStatus'), err.message, false); }
+};
+$('useCustom').onclick = async () => {
+	try { render(await call('POST', '/api/flavor', { path: $('custom').value })); $('custom').value = ''; }
+	catch (err) { setStatus($('folderStatus'), err.message, false); }
+};
+$('install').onclick = async () => {
+	try {
+		if (state && state.selected && !state.flavorPath) await call('POST', '/api/flavor', { path: state.selected.path });
+		render(await call('POST', '/api/install'));
+		setStatus($('folderStatus'), 'Addon installed. Restart the game, or /reload if it was already running with the addon.', true);
+	} catch (err) { setStatus($('folderStatus'), err.message, false); }
+};
+
+let previewTimer;
+$('bis').oninput = () => {
+	clearTimeout(previewTimer);
+	previewTimer = setTimeout(async () => {
+		const v = $('bis').value.trim();
+		const p = $('preview');
+		if (!v) { p.textContent = ''; return; }
+		try {
+			const list = await call('POST', '/api/preview', { bis: v });
+			p.replaceChildren(text('b', `${list.spec} ${list.class}`), document.createTextNode(` - ${list.items.length} items: ` + list.items.map(i => i.slotName).join(', ')));
+			p.className = 'preview';
+		} catch (err) {
+			p.textContent = err.message;
+			p.className = 'preview bad';
+		}
+	}, 250);
+};
+
+$('send').onclick = async () => {
+	const st = $('sendStatus');
+	try {
+		if (state && state.selected && !state.flavorPath) await call('POST', '/api/flavor', { path: state.selected.path });
+		render(await call('POST', '/api/send', { char: $('char').value, label: $('label').value, bis: $('bis').value }));
+		setStatus(st, `Sent. Log in as ${$('char').value} (or /reload) to import it.`, true);
+		$('bis').value = '';
+		$('label').value = '';
+		$('preview').textContent = '';
+	} catch (err) { setStatus(st, err.message, false); }
+};
+
+$('quit').onclick = async () => {
+	try { await call('POST', '/api/quit'); } catch {}
+	document.body.innerHTML = '<main><h1><span style="color:#ff7f00">Monster Jam</span> BiS</h1><p>The app has stopped. You can close this tab.</p></main>';
+};
+
+refresh();
+</script>
+</body>
+</html>

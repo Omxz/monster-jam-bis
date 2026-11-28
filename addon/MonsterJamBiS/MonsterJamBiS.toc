@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: |cffff7f00Monster Jam|r BiS
+## Notes: Share sim-based BiS lists with the guild and see them in item tooltips.
+## Author: Monster Jam
+## Version: 1.0.0
+## SavedVariables: MonsterJamBiSDB
+## IconTexture: Interface\Icons\INV_Misc_Bag_10
+
+Codec.lua
+Store.lua
+Comm.lua
+Core.lua
+Tooltip.lua
+UI.lua
+Inbox.lua
