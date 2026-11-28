@@ -373,6 +373,10 @@ func TestServerFlow(t *testing.T) {
 	if code, _ := do("POST", "/api/inbox/remove", map[string]string{"id": pending[0]["inboxId"].(string)}); code != 200 {
 		t.Fatal("remove")
 	}
+	// The Warlock page names its spec after the class; the list takes the character's spec.
+	if code, out := do("POST", "/api/bis", map[string]string{"key": "Seb-LivingFlame", "bis": "MJBIS1;Warlock;Warlock;1:16929:0:0"}); code != 200 || out["spec"] != "Affliction" || !strings.Contains(out["bis"].(string), ";Affliction;") {
+		t.Fatalf("shared page %d %v", code, out)
+	}
 	if code, out := do("POST", "/api/bis", map[string]string{"key": "Seb-LivingFlame", "bis": "junk"}); code != 400 || out["error"] == nil {
 		t.Fatalf("junk %d %v", code, out)
 	}

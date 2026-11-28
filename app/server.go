@@ -246,6 +246,16 @@ func (a *App) handleBis(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// Several specs share one sim page (the Warlock page covers all three), and that page calls
+	// its spec after the class. The character's own spec names the list instead.
+	if list, err := ParseBis(req.Bis); err == nil && strings.EqualFold(list.Spec, list.Class) {
+		for _, c := range ReadGame(flavor).Characters {
+			if c.Key == req.Key && c.Spec != "" {
+				list.Spec = specTitle(c.Spec)
+				req.Bis = list.Normalized()
+			}
+		}
+	}
 	// One waiting list per character and spec: a newer save replaces the older one.
 	if list, err := ParseBis(req.Bis); err == nil {
 		if inbox, err := ReadInbox(dir); err == nil {
@@ -321,4 +331,13 @@ func (a *App) handleInstallAddons(w http.ResponseWriter, r *http.Request) {
 		a.note(n)
 	}
 	a.handleState(w, r)
+}
+
+// specTitle turns the exporter's spec name ("holy_disc") into a list name ("Holy Disc").
+func specTitle(spec string) string {
+	words := strings.Fields(strings.ReplaceAll(spec, "_", " "))
+	for i, w := range words {
+		words[i] = strings.ToUpper(w[:1]) + w[1:]
+	}
+	return strings.Join(words, " ")
 }
